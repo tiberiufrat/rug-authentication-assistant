@@ -16,8 +16,8 @@ This extension is exclusively for the use of RUG staff and students!
 
 ## Install
 
-[**Chrome** extension]() <!-- TODO: Add chrome extension link inside parenthesis -->
-[**Firefox** add-on]() <!-- TODO: Add Firefox add-on link inside parenthesis -->
+- [**Chrome** extension](https://chromewebstore.google.com/detail/rug-authentication-assist) <!-- TODO: Add chrome extension link inside parenthesis -->
+- [**Firefox** add-on]() <!-- TODO: Add Firefox add-on link inside parenthesis -->
 
 ## Development
 
@@ -50,7 +50,3 @@ stored secrets continue to work.
 ## Contribution
 
 Suggestions and pull requests are welcomed!
-
----
-
-This project was bootstrapped with [Chrome Extension CLI](https://github.com/dutiyesh/chrome-extension-cli)
