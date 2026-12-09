@@ -12,10 +12,10 @@ const IMAGE_TYPES = /\.(png|jpe?g|gif|svg)$/i;
 // CLI maintains a common webpack configuration file - `webpack.common.js`.
 // Whenever user creates an extension, CLI adds `webpack.common.js` file
 // in template's `config` folder
-const common = {
+const common = (browser = 'chrome') => ({
   output: {
     // the build folder to output bundles and assets in.
-    path: PATHS.build,
+    path: browser === 'firefox' ? PATHS.buildFirefox : PATHS.build,
     // the filename template for entry chunks
     filename: '[name].js',
   },
@@ -55,6 +55,15 @@ const common = {
         {
           from: '**/*',
           context: 'public',
+          globOptions: {
+            // Manifests are copied separately so each browser gets its own.
+            ignore: ['**/manifest.json', '**/manifest.firefox.json'],
+          },
+        },
+        {
+          from: browser === 'firefox' ? 'manifest.firefox.json' : 'manifest.json',
+          to: 'manifest.json',
+          context: 'public',
         },
       ],
     }),
@@ -63,6 +72,6 @@ const common = {
       filename: '[name].css',
     }),
   ],
-};
+});
 
 module.exports = common;

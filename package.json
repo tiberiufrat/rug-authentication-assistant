@@ -5,7 +5,12 @@
   "private": true,
   "scripts": {
     "watch": "webpack --mode=development --watch --config config/webpack.config.js",
+    "watch:firefox": "webpack --mode=development --watch --env browser=firefox --config config/webpack.config.js",
     "build": "webpack --mode=production --config config/webpack.config.js",
+    "build:firefox": "webpack --mode=production --env browser=firefox --config config/webpack.config.js",
+    "lint:firefox": "web-ext lint --source-dir build-firefox",
+    "start:firefox": "web-ext run --source-dir build-firefox",
+    "package:firefox": "web-ext build --source-dir build-firefox --artifacts-dir web-ext-artifacts --overwrite-dest",
     "format": "prettier --write --ignore-unknown \"{config,public,src}/**/*.{html,css,js,ts,json}\""
   },
   "devDependencies": {
@@ -14,6 +19,7 @@
     "file-loader": "^6.2.0",
     "mini-css-extract-plugin": "^2.7.2",
     "prettier": "^2.8.4",
+    "web-ext": "^10.9.0",
     "webpack": "^5.75.0",
     "webpack-cli": "^4.10.0",
     "webpack-merge": "^5.8.0"

@@ -1,0 +1,52 @@
+{
+  "manifest_version": 3,
+  "name": "__MSG_app_title__",
+  "version": "0.1.1",
+  "description": "__MSG_extension_description__",
+  "default_locale": "en",
+  "icons": {
+    "32": "icons/rug-32.png",
+    "48": "icons/rug-48.png",
+    "96": "icons/rug-96.png"
+  },
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "action": {
+    "default_title": "__MSG_popup_title__",
+    "default_popup": "popup.html"
+  },
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "*://*.rug.nl/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.rug.nl/*"
+      ],
+      "run_at": "document_idle",
+      "js": [
+        "contentScript.js"
+      ]
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "{32026cee-7972-4734-84c3-2e8ee28d51fa}",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    },
+    "gecko_android": {
+      "strict_min_version": "142.0"
+    }
+  }
+}

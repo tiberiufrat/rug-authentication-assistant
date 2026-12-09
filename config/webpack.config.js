@@ -6,8 +6,10 @@ const common = require('./webpack.common.js');
 const PATHS = require('./paths');
 
 // Merge webpack configuration files
-const config = (env, argv) =>
-  merge(common, {
+const config = (env, argv) => {
+  const browser = env && env.browser === 'firefox' ? 'firefox' : 'chrome';
+
+  return merge(common(browser), {
     entry: {
       popup: PATHS.src + '/popup.js',
       contentScript: PATHS.src + '/contentScript.js',
@@ -18,5 +20,6 @@ const config = (env, argv) =>
       topLevelAwait: true
     }
   });
+};
 
 module.exports = config;

@@ -4,20 +4,22 @@ import './popup.css';
 import * as OTPAuth from "otpauth";
 import qrcodeParser from "qrcode-parser";
 
+import browser from './browser';
+
 (function () {
-  // Update secret to Chrome's user storage
+  // Update secret to the browser's user storage
   const saveSecretToStorage = (secret) => {
-    chrome.storage.local.set({ secret: secret });
+    browser.storage.local.set({ secret: secret });
   };
 
-  // Update autocomplete preference to Chrome's user storage
+  // Update autocomplete preference to the browser's user storage
   const saveAutocompleteToStorage = (state) => {
-    state ? chrome.storage.local.set({ autocomplete: 'enabled' }) : chrome.storage.local.set({ autocomplete: 'disabled' });
+    state ? browser.storage.local.set({ autocomplete: 'enabled' }) : browser.storage.local.set({ autocomplete: 'disabled' });
   };
 
   // Set the value of the Secret input field equal to the secret in storage
   const setInputFromStorage = () => {
-    chrome.storage.local.get(["secret"]).then((result) => {
+    browser.storage.local.get(["secret"]).then((result) => {
       // Check if user has a defined secret key in storage
       if (result.secret === undefined || result.secret === '') {
         document.getElementById('no-key').style.display = 'block';
@@ -25,7 +27,7 @@ import qrcodeParser from "qrcode-parser";
         document.getElementById('mfa-secret').value = '';
         document.getElementById('mfa-secret').type = "text";
         document.getElementById('mfa-hide').textContent = "🔒";
-        document.getElementById('mfa-hide').title = chrome.i18n.getMessage("hide_secret_key");
+        document.getElementById('mfa-hide').title = browser.i18n.getMessage("hide_secret_key");
         // Hide autocomplete-toggle and token-output
         document.getElementById('autocomplete-toggle').style.display = 'none';
         document.getElementById('token-output').style.display = 'none';
@@ -40,19 +42,19 @@ import qrcodeParser from "qrcode-parser";
   // Set the value of the autocomplete input field equal to the secret in storage
   // Set the button accordingly
   const setAutocompleteFromStorage = () => {
-    chrome.storage.local.get(["autocomplete"]).then((result) => {
+    browser.storage.local.get(["autocomplete"]).then((result) => {
       // Without value in storage, default value = ON
       if (result.autocomplete === undefined) {
         saveAutocompleteToStorage(true);
         result.autocomplete = 'enabled';
       }
       // Set text input field
-      document.getElementById('mfa-autocomplete').value = chrome.i18n.getMessage(result.autocomplete);
+      document.getElementById('mfa-autocomplete').value = browser.i18n.getMessage(result.autocomplete);
       // Set text on toggle button
       if (result.autocomplete == 'enabled') {
-        document.getElementById('mfa-autocomplete-toggle').textContent = chrome.i18n.getMessage('deactivate');
+        document.getElementById('mfa-autocomplete-toggle').textContent = browser.i18n.getMessage('deactivate');
       } else if (result.autocomplete == 'disabled') {
-        document.getElementById('mfa-autocomplete-toggle').textContent = chrome.i18n.getMessage('activate');
+        document.getElementById('mfa-autocomplete-toggle').textContent = browser.i18n.getMessage('activate');
       }
     });
   };
@@ -86,7 +88,7 @@ import qrcodeParser from "qrcode-parser";
 
   const configureInternationalisation = () => {
     document.querySelectorAll('[data-locale]').forEach(elem => {
-      elem.innerText = chrome.i18n.getMessage(elem.dataset.locale)
+      elem.innerText = browser.i18n.getMessage(elem.dataset.locale)
     })
   }
 
@@ -116,47 +118,69 @@ import qrcodeParser from "qrcode-parser";
     if (mfaSecret.type === "password") {
       mfaSecret.type = "text";
       mfaHide.textContent = "🔒";
-      mfaHide.title = chrome.i18n.getMessage("hide_secret_key");
+      mfaHide.title = browser.i18n.getMessage("hide_secret_key");
     } else if (mfaSecret.type === "text") {
       mfaSecret.type = "password";
       mfaHide.textContent = "👁️‍🗨️";
-      mfaHide.title = chrome.i18n.getMessage("make_secret_key_visible");
+      mfaHide.title = browser.i18n.getMessage("make_secret_key_visible");
     }
   });
 
   // Handle autocomplete toggle button
   document.getElementById('mfa-autocomplete-toggle').addEventListener('click', () => {
     // Get value of autocomplete from storage
-    chrome.storage.local.get(["autocomplete"]).then((result) => {
+    browser.storage.local.get(["autocomplete"]).then((result) => {
       if (result.autocomplete == 'enabled') {
         // Disable autocomplete
         saveAutocompleteToStorage(false);
-        document.getElementById('mfa-autocomplete').value = chrome.i18n.getMessage('disabled'); // Set input field value
-        document.getElementById('mfa-autocomplete-toggle').textContent = chrome.i18n.getMessage('activate'); // Set button label
+        document.getElementById('mfa-autocomplete').value = browser.i18n.getMessage('disabled'); // Set input field value
+        document.getElementById('mfa-autocomplete-toggle').textContent = browser.i18n.getMessage('activate'); // Set button label
       } else if (result.autocomplete == 'disabled') {
         // Enable autocomplete
         saveAutocompleteToStorage(true);
-        document.getElementById('mfa-autocomplete').value = chrome.i18n.getMessage('enabled'); // Set input field value
-        document.getElementById('mfa-autocomplete-toggle').textContent = chrome.i18n.getMessage('deactivate'); // Set button label
+        document.getElementById('mfa-autocomplete').value = browser.i18n.getMessage('enabled'); // Set input field value
+        document.getElementById('mfa-autocomplete-toggle').textContent = browser.i18n.getMessage('deactivate'); // Set button label
       }
     });
   });
 
-  // Handle copy button function
-  document.getElementById('mfa-copy').addEventListener('click', () => {
-    let mfaCodeOutput = document.getElementById('mfa-code-output');
-    // Use Clipboard API
-    navigator.permissions.query({ name: "clipboard-write" }).then((result) => {
-      if (result.state === "granted" || result.state === "prompt") {
-        navigator.clipboard.writeText(mfaCodeOutput.value).then(() => {
-          document.getElementById('mfa-copy').textContent = '✅';
-          document.getElementById('mfa-copy').title = chrome.i18n.getMessage("copied_success");
-        }, () => {
-          document.getElementById('mfa-copy').textContent = '❌';
-          document.getElementById('mfa-copy').title = chrome.i18n.getMessage("copied_error");
-        });
+  // Copy text to the clipboard. Firefox doesn't implement the
+  // "clipboard-write" Permissions API descriptor, so only query it when the
+  // browser supports it and fall back to execCommand when needed.
+  const copyTextToClipboard = async (text) => {
+    try {
+      if (navigator.permissions?.query) {
+        try {
+          const permission = await navigator.permissions.query({ name: 'clipboard-write' });
+          if (permission.state === 'denied') return false;
+        } catch {
+          // Unsupported permission name (Firefox): try the Clipboard API anyway.
+        }
       }
-    });
+
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      try {
+        const output = document.getElementById('mfa-code-output');
+        const wasDisabled = output.disabled;
+        output.disabled = false;
+        output.select();
+        const copied = document.execCommand('copy');
+        output.disabled = wasDisabled;
+        return copied;
+      } catch {
+        return false;
+      }
+    }
+  };
+
+  // Handle copy button function
+  document.getElementById('mfa-copy').addEventListener('click', async () => {
+    const mfaCopy = document.getElementById('mfa-copy');
+    const copied = await copyTextToClipboard(document.getElementById('mfa-code-output').value);
+    mfaCopy.textContent = copied ? '✅' : '❌';
+    mfaCopy.title = browser.i18n.getMessage(copied ? "copied_success" : "copied_error");
   })
 
   // Handle accepting PNGs, decode QR and set new secret
@@ -173,7 +197,7 @@ import qrcodeParser from "qrcode-parser";
       // Hide mfa-secret
       document.getElementById('mfa-secret').type = "password";
       document.getElementById('mfa-hide').textContent = "👁️‍🗨️";
-      document.getElementById('mfa-hide').title = chrome.i18n.getMessage("make_secret_key_visible");
+      document.getElementById('mfa-hide').title = browser.i18n.getMessage("make_secret_key_visible");
     });
   });
 
